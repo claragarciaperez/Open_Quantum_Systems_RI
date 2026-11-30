@@ -29,4 +29,5 @@
 
 ## Global Lindblad
 ### Three level systems with 3 possible transitions coupled to a bosonic bath
+-*linblad_global_trial1.py*: three level system with frequencies omega_0, omega_1 coupled to a bosonic bath with different strength interactions.
 - *giskit_global_1.ipynb*: quantum circuit for a three level system with frequencies omega_0, omega_1 coupled to a bosonic bath. Each transition has a certain interaction strength for the bath and the ancilla bath will have the frequency of that transition.
