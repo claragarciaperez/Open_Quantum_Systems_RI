@@ -83,10 +83,14 @@ def a_dagger(truncation = 4):
 def a_daggera(truncation = 4):
     return a_dagger(truncation)@a(truncation)
 
-def Linblad(t, rho, H,Gamma,n_B,truncation = 4):
+def Linblad(t, rho, H,Gamma,n_B,truncation = 4, version = 1):
     rho = rho.reshape((2*truncation,  2*truncation))
-    V1 = np.kron(I(),a_dagger(truncation))*np.sqrt(n_B)
-    V2 = np.kron(I(),a(truncation))*np.sqrt(n_B+1)
+    if version==1:
+        V1 = np.kron(I(),a_dagger(truncation))*np.sqrt(n_B)
+        V2 = np.kron(I(),a(truncation))*np.sqrt(n_B+1)
+    if version == 2:
+        V1 = np.kron(I(),a(truncation) + a_dagger(truncation))*np.sqrt(n_B)
+        V2 = np.kron(I(),a(truncation)+ a_dagger(truncation))*np.sqrt(n_B+1)
     linblad = -1j*conmuntator(H,rho) + Gamma*(V1@rho@(V1.conj().T) - 1/2*anti_conmuntator((V1.conj().T)@V1,rho)) +  Gamma*(V2@rho@(V2.conj().T) - 1/2*anti_conmuntator((V2.conj().T)@V2,rho))
     return linblad.flatten()
 
@@ -122,9 +126,14 @@ class Exact_solution_spin_harmoscil_bath:
         Number of points that will be extracted from the solution. Default value 1000.
     truncation: int, optional
         The truncation of the harmonic oscillator. Default value 4.
+    version: int, optional
+        version 1 interaction g(adaggersigma_- + a-sigma_+). version 2 interaction g(a+adagger)(sigma_+ + sigma_-). Default is 1.
+    thermal_harmoscill: bool, optional
+        Initialize the harmonic oscillator to a thermal state state at temperature T. Default value True.
+    
 
     '''
-    def __init__(self, Gamma,omega, omega_h,omega_A,l,T, theta = np.pi/3, phi = np.pi/3, t_max =30,n_points = 10000,  truncation = 4):
+    def __init__(self, Gamma,omega, omega_h,omega_A,l,T, theta = np.pi/3, phi = np.pi/3, t_max =30,n_points = 10000,  truncation = 4, version = 1, thermal_harmoscill =True):
         self.Gamma = Gamma
         self.theta = theta
         self.phi = phi
@@ -140,6 +149,8 @@ class Exact_solution_spin_harmoscil_bath:
         self.truncation = truncation
         self.omega = omega
         self.l = l
+        self.version = version
+        self.thermal_harmoscill =thermal_harmoscill
 
 
     def solve(self):
@@ -148,9 +159,16 @@ class Exact_solution_spin_harmoscil_bath:
         rho_0= np.zeros((self.truncation, self.truncation), dtype=complex)
         rho_0_spin = np.outer(state_0, state_0.conj().T)
         rho_0_harm = np.zeros((self.truncation, self.truncation), dtype=complex)
-        rho_0_harm[0, 0] = 1
+        if self.thermal_harmoscill == True and self.T>0:
+            beta = 1/self.T
+            q = np.exp(-beta*self.omega_h)
+            Z = (1-q)/(1-q**self.truncation)
+            for i in range(self.truncation):
+                rho_0_harm[i, i] = (q)**i*Z
+        else:
+            rho_0_harm[0, 0] = 1
         rho_0 = np.kron(rho_0_spin, rho_0_harm)
-        solutions = solve_ivp(Linblad,[0,self.t_max], rho_0.flatten(), args=(H, self.Gamma, self.n_B, self.truncation), t_eval=np.linspace(0,self.t_max,self.n_points))
+        solutions = solve_ivp(Linblad,[0,self.t_max], rho_0.flatten(), args=(H, self.Gamma, self.n_B, self.truncation, self.version), t_eval=np.linspace(0,self.t_max,self.n_points))
     
         return solutions
     
@@ -173,13 +191,34 @@ class Exact_solution_spin_harmoscil_bath:
         time_cont, n,sz_spin = self.expected_values()
 
         data = np.column_stack((np.real(time_cont), np.real(n), np.real(sz_spin)))
-
-        np.savetxt(
-        f"linblad_spinharmosctran_omega_{self.omega:.2f}_omegah_{self.omega_h:.2f}_omegaA_{self.omega_A:.2f}_l_{self.l:.2f}_Gamma_{self.Gamma:.2f}_T_{self.T:.2f}.txt",
-        data,
-        header="t adaggera sz_spin",
-        fmt="%.10f"
-            )
+        if self.version==1:
+            np.savetxt(
+            f"linblad_spinharmosctran_omega_{self.omega:.2f}_omegah_{self.omega_h:.2f}_omegaA_{self.omega_A:.2f}_l_{self.l:.2f}_Gamma_{self.Gamma:.2f}_T_{self.T:.2f}.txt",
+            data,
+            header="t adaggera sz_spin",
+            fmt="%.10f"
+                )
+            if self.thermal_harmoscill==True:
+                np.savetxt(
+                            f"linblad_spinharmosctran_thermal_omega_{self.omega:.2f}_omegah_{self.omega_h:.2f}_omegaA_{self.omega_A:.2f}_l_{self.l:.2f}_Gamma_{self.Gamma:.2f}_T_{self.T:.2f}.txt",
+                            data,
+                            header="t adaggera sz_spin",
+                            fmt="%.10f"
+                                )
+        if self.version ==2:
+            np.savetxt(
+                        f"linblad_2_spinharmosctran_omega_{self.omega:.2f}_omegah_{self.omega_h:.2f}_omegaA_{self.omega_A:.2f}_l_{self.l:.2f}_Gamma_{self.Gamma:.2f}_T_{self.T:.2f}.txt",
+                        data,
+                        header="t adaggera sz_spin",
+                        fmt="%.10f"
+                            )
+            if self.thermal_harmoscill ==True:
+                np.savetxt(
+                        f"linblad_2_spinharmosctran_thermal_omega_{self.omega:.2f}_omegah_{self.omega_h:.2f}_omegaA_{self.omega_A:.2f}_l_{self.l:.2f}_Gamma_{self.Gamma:.2f}_T_{self.T:.2f}.txt",
+                        data,
+                        header="t adaggera sz_spin",
+                        fmt="%.10f"
+                            )
     
     def plot_expectedval(self):
         time, adaggera,sz= self.expected_values()
@@ -231,14 +270,74 @@ class Exact_solution_spin_harmoscil_bath:
         ax_y.legend()
 
         plt.show()
+
+
     
+    def plot_expectedval_truncation(self):
+
+        temperatures = [0, 0.1, 0.25,0.5, 1]
+        lambdas = [0.5]
+        truncations = [4, 8, 16,32]
+
+        colors = ['tab:blue', 'tab:orange', 'tab:green', 'tab:red', 'tab:purple']
+
+        for T in temperatures:
+
+            self.T = T
+
+            if T == 0:
+                self.n_B = 0
+            else:
+                self.n_B = 1 / np.expm1(self.omega_A / T)
+
+            for l in lambdas:
+
+                self.l = l
+
+                fig, (ax_n, ax_z) = plt.subplots(
+                    1, 2, figsize=(12, 4.5)
+                )
+
+                for truncation, color in zip(truncations, colors):
+
+                    self.truncation = truncation
+
+                    time, adaggera, sz = self.expected_values()
+
+                    ax_n.plot(
+                        time, np.real(adaggera),
+                        color=color, lw=1.8,
+                        label=f'N = {truncation}'
+                    )
+
+                    ax_z.plot(
+                        time, np.real(sz),
+                        color=color, lw=1.8,
+                        label=f'N = {truncation}'
+                    )
+
+                # Primer gráfico: número de bosones
+                ax_n.set_title(r'$\langle a^\dagger a\rangle$')
+                ax_n.set_xlabel('Time')
+                ax_n.set_ylabel(r'$\langle a^\dagger a\rangle$')
+                ax_n.legend()
+
+                # Segundo gráfico: spin
+                ax_z.set_title(r'$\langle \sigma_z\rangle$')
+                ax_z.set_xlabel('Time')
+                ax_z.set_ylabel(r'$\langle \sigma_z\rangle$')
+                ax_z.legend()
+
+                fig.suptitle(
+                    rf'T = {T}, $\lambda$ = {l}',
+                    fontsize=14
+                )
+
+                fig.tight_layout()
+                plt.show()
+
+
+
+
 
     
-# %%
-for T in [0,0.1,0.25,0.5,1]:
-    Exact_solution_spin_harmoscil_bath(omega = 0.5, Gamma = 0.25,omega_A=0.25,omega_h=0.5,l= 0.25,T =T, t_max=25, truncation=4).save_file()
-
-    Exact_solution_spin_harmoscil_bath(omega = 0.5, Gamma = 0.25,omega_A=0.5,omega_h=0.5,l= 0.25,T =T, t_max=25, truncation=4).plot_expectedval()
-
-
-
