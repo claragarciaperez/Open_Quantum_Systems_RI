@@ -19,7 +19,7 @@
 - *qiskit_harmonicoscill.ipynb*: Quantum circuit of harmonic oscillator coupled to a spin (transversal or longitudinal). The spin is coupled to a bath, treated as an ancilla RI model. The bath can be at a finite temperature and be either a boson or spin bath.
 - *linblad_harmtransspinbosonicbath.py*: harmonic oscillator coupled to a spin (transversal coupling). The spin is coupled to a bath that can be at a finite temperature and be either a boson or spin bath. The code solves lindblad equation for such system.
 ### Harmonic Oscillator coupled to a bath.
-- *linblad_harmbath.py*: harmonic oscillator coupled to a bosonic bath that can be at a finite temperature. The code solves lindblad equation for such system.
+- *linblad_harmbath.py*: harmonic oscillator (in the ground or thermal state) coupled to a bosonic bath that can be at a finite temperature. The code solves lindblad equation for such system.
 - *qiskit_harmbath.ipynb*: Quantum circuit for harmonic oscillator coupled to a bath (boson or spin) at finite temperature. The bath is treated as an ancilla in the RI model.
 - *qiskit_harmbath_therm.ipynb*: Quantum circuit for thermal harmonic oscillator coupled to a bath (boson or spin) at finite temperature. The bath is treated as an ancilla in the RI model.
 ### Spin coupled to a Harmonic Oscillator. Harmonic Oscillator coupled to a bath
