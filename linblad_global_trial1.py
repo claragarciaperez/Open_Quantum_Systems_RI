@@ -105,8 +105,9 @@ class Exact_solution_global_trial1:
     def solve(self):
         print(self.omega)
         H = np.eye(3)
+        E = [0,self.omega[0],self.omega[2]]
         for i in range(3):
-            H[i,i] = self.omega[i]
+            H[i,i] =E[i]
         state_0 = np.array([1, 0,0], dtype=complex)
         rho_0 = np.outer(state_0, state_0.conj().T)
         solutions = solve_ivp(Linblad,[0,self.t_max], rho_0.flatten(), args=(H, self.Gamma,self.omega,self.T), t_eval=np.linspace(0,self.t_max,self.n_points))
@@ -118,6 +119,12 @@ class Exact_solution_global_trial1:
         rho_11 = solutions.y[4]
         rho_22 = solutions.y[8]
         time = solutions.t
+
+        rho_final = solutions.y[:, -1].reshape(3, 3)
+
+
+        print("Ultimate density matrix:")
+        print(rho_final)
         return [time,rho_00,rho_11,rho_22]
 
     def save_file(self):
@@ -321,8 +328,9 @@ class Exact_solution_global_trial1:
 
     def solve_RI(self):
         H = np.eye(3)
+        E = [0,self.omega[0],self.omega[2]]
         for i in range(3):
-            H[i,i] = self.omega[i]
+            H[i,i] =E[i]
         state_0 = np.array([1, 0,0], dtype=complex)
         rho_0 = np.outer(state_0, state_0.conj().T)
         niter = int(self.t_max/self.delta_t)+1
@@ -334,6 +342,7 @@ class Exact_solution_global_trial1:
         rho_00 = [r[0,0].real for r in rho]
         rho_11 = [r[1,1].real for r in rho]
         rho_22 = [r[2,2].real for r in rho]
+
 
         return time, rho_00, rho_11, rho_22
     def plot_expectedval_collision(self):
@@ -425,8 +434,9 @@ class Exact_solution_global_trial1:
     
     def solve_RI_2(self):
         H = np.eye(3)
+        E = [0,self.omega[0],self.omega[2]]
         for i in range(3):
-            H[i,i] = self.omega[i]
+            H[i,i] =E[i]
         state_0 = np.array([1, 0,0], dtype=complex)
         rho_0 = np.outer(state_0, state_0.conj().T)
         niter = int(self.t_max/self.delta_t)+1
@@ -482,8 +492,6 @@ class Exact_solution_global_trial1:
             plt.tight_layout()
             plt.show()
     
-
-
 # %%
 for T in [0.01,0.25,0.5,1]:
     Exact_solution_global_trial1(omega = [0.5,0.5,1], Gamma = [0.1,0.1,0.1],T = T ).save_file()
